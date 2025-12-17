@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { HomePage } from './components/HomePage';
 import { SignupPage } from './components/SignupPage';
 import { LoginPage } from './components/LoginPage';
@@ -40,7 +40,8 @@ export interface ShippingAddress {
   phone: string;
 }
 
-function App() {
+function AppContent() {
+  const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [currentOrder, setCurrentOrder] = useState<Order | null>(null);
   const [completedOrders, setCompletedOrders] = useState<Order[]>([]);
@@ -112,7 +113,12 @@ function App() {
       const updatedOrders = [...completedOrders, completedOrder];
       setCompletedOrders(updatedOrders);
       localStorage.setItem('orders', JSON.stringify(updatedOrders));
-      setCurrentOrder(null);
+      // 先にナビゲーションを実行
+      navigate('/mypage');
+      // その後に状態を更新（少し遅延させる）
+      setTimeout(() => {
+        setCurrentOrder(null);
+      }, 100);
     }
   };
 
@@ -135,57 +141,63 @@ function App() {
   };
 
   return (
+    <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50">
+      <Header user={user} onLogout={handleLogout} />
+      <Routes>
+        <Route path="/" element={<HomePage user={user} />} />
+        <Route 
+          path="/signup" 
+          element={user ? <Navigate to="/" /> : <SignupPage onSignup={handleSignup} />} 
+        />
+        <Route 
+          path="/login" 
+          element={user ? <Navigate to="/" /> : <LoginPage onLogin={handleLogin} />} 
+        />
+        <Route 
+          path="/products" 
+          element={user ? <ProductListPage /> : <Navigate to="/login" />} 
+        />
+        <Route 
+          path="/order/customize" 
+          element={user ? <OrderCustomizePage onCreateOrder={handleCreateOrder} /> : <Navigate to="/login" />} 
+        />
+        <Route 
+          path="/order/preview" 
+          element={user && currentOrder ? (
+            <DesignPreviewPage order={currentOrder} onUpdateOrder={handleUpdateOrder} />
+          ) : <Navigate to="/products" />} 
+        />
+        <Route 
+          path="/order/shipping" 
+          element={user && currentOrder ? (
+            <ShippingPage order={currentOrder} onUpdateOrder={handleUpdateOrder} />
+          ) : <Navigate to="/products" />} 
+        />
+        <Route 
+          path="/order/packaging" 
+          element={user && currentOrder ? (
+            <PackagingPage order={currentOrder} onUpdateOrder={handleUpdateOrder} />
+          ) : <Navigate to="/products" />} 
+        />
+        <Route 
+          path="/order/payment" 
+          element={user && currentOrder ? (
+            <PaymentPage order={currentOrder} onCompleteOrder={handleCompleteOrder} />
+          ) : <Navigate to="/products" />} 
+        />
+        <Route 
+          path="/mypage" 
+          element={user ? <MyPage user={user} orders={completedOrders} /> : <Navigate to="/login" />} 
+        />
+      </Routes>
+    </div>
+  );
+}
+
+function App() {
+  return (
     <Router>
-      <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50">
-        <Header user={user} onLogout={handleLogout} />
-        <Routes>
-          <Route path="/" element={<HomePage user={user} />} />
-          <Route 
-            path="/signup" 
-            element={user ? <Navigate to="/" /> : <SignupPage onSignup={handleSignup} />} 
-          />
-          <Route 
-            path="/login" 
-            element={user ? <Navigate to="/" /> : <LoginPage onLogin={handleLogin} />} 
-          />
-          <Route 
-            path="/products" 
-            element={user ? <ProductListPage /> : <Navigate to="/login" />} 
-          />
-          <Route 
-            path="/order/customize" 
-            element={user ? <OrderCustomizePage onCreateOrder={handleCreateOrder} /> : <Navigate to="/login" />} 
-          />
-          <Route 
-            path="/order/preview" 
-            element={user && currentOrder ? (
-              <DesignPreviewPage order={currentOrder} onUpdateOrder={handleUpdateOrder} />
-            ) : <Navigate to="/products" />} 
-          />
-          <Route 
-            path="/order/shipping" 
-            element={user && currentOrder ? (
-              <ShippingPage order={currentOrder} onUpdateOrder={handleUpdateOrder} />
-            ) : <Navigate to="/products" />} 
-          />
-          <Route 
-            path="/order/packaging" 
-            element={user && currentOrder ? (
-              <PackagingPage order={currentOrder} onUpdateOrder={handleUpdateOrder} />
-            ) : <Navigate to="/products" />} 
-          />
-          <Route 
-            path="/order/payment" 
-            element={user && currentOrder ? (
-              <PaymentPage order={currentOrder} onCompleteOrder={handleCompleteOrder} />
-            ) : <Navigate to="/products" />} 
-          />
-          <Route 
-            path="/mypage" 
-            element={user ? <MyPage user={user} orders={completedOrders} /> : <Navigate to="/login" />} 
-          />
-        </Routes>
-      </div>
+      <AppContent />
     </Router>
   );
 }

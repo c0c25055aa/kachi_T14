@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { CreditCard, Smartphone, Building2, CheckCircle, Sparkles } from 'lucide-react';
 import { Order } from '../App';
 
@@ -30,7 +29,6 @@ const paymentMethods = [
 ];
 
 export function PaymentPage({ order, onCompleteOrder }: PaymentPageProps) {
-  const navigate = useNavigate();
   const [selectedMethod, setSelectedMethod] = useState('credit');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
@@ -50,10 +48,9 @@ export function PaymentPage({ order, onCompleteOrder }: PaymentPageProps) {
       setIsProcessing(false);
       setIsComplete(true);
       
-      // さらに2秒後に注文完了
+      // さらに2秒後に注文完了（ナビゲーションはonCompleteOrder内で実行）
       setTimeout(() => {
         onCompleteOrder();
-        navigate('/mypage');
       }, 2000);
     }, 2000);
   };
